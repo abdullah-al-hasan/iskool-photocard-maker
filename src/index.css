@@ -1,0 +1,33 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html {
+    font-family: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-[#F6F5F1] text-[#18181B] antialiased dark:bg-[#111214] dark:text-[#F4F4F5];
+  }
+}
+
+.studio-checkerboard {
+  background-color: #efeee9;
+  background-image:
+    linear-gradient(45deg, #e2e0d8 25%, transparent 25%),
+    linear-gradient(-45deg, #e2e0d8 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e2e0d8 75%),
+    linear-gradient(-45deg, transparent 75%, #e2e0d8 75%);
+  background-size: 24px 24px;
+  background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+}
+
+.dark .studio-checkerboard {
+  background-color: #18191c;
+  background-image:
+    linear-gradient(45deg, #222428 25%, transparent 25%),
+    linear-gradient(-45deg, #222428 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #222428 75%),
+    linear-gradient(-45deg, transparent 75%, #222428 75%);
+}

@@ -1,11 +1,34 @@
-<div align="center">
+# ইস্কুল ফটোকার্ড মেকার
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+ভিজিটররা ফ্রেম বাছাই করে নিজের ছবি বসিয়ে মুহূর্তেই হাই-রেজল্যুশন ফটোকার্ড তৈরি ও ডাউনলোড করতে পারেন।
 
-  <h1>Built with AI Studio</h2>
+## GitHub দিয়ে Vercel-এ ডিপ্লয় করার নিয়ম (একবারই করতে হবে)
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+1. আপনার GitHub অ্যাকাউন্টে একটি নতুন রিপোজিটরি (Public বা Private) তৈরি করুন এবং এই প্রজেক্টের সব ফাইল সেখানে পুশ/আপলোড করুন।
+2. [Vercel](https://vercel.com)-এ লগইন করে **Add New → Project** ক্লিক করুন।
+3. আপনার GitHub রিপোজিটরিটি সিলেক্ট করে **Import** চাপুন।
+4. Vercel নিজে থেকেই `Vite` ফ্রেমওয়ার্ক শনাক্ত করবে (`Build Command: npm run build`, `Output Directory: dist`)। কোনো কিছু পরিবর্তন না করেই **Deploy** বাটনে ক্লিক করুন।
+5. কয়েক সেকেন্ডের মধ্যেই আপনার সাইট লাইভ হয়ে যাবে!
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## নতুন ফ্রেম যোগ করা (খুবই সহজ)
 
-</div>
+1. GitHub-এ আপনার রিপোজিটরির **`frames`** ফোল্ডারে যান।
+2. **Add file → Upload files** ব্যবহার করে নতুন PNG/WebP ফ্রেম আপলোড করে Commit করুন।
+3. ব্যস! প্রতিবার নতুন ফ্রেম Commit করলে Vercel স্বয়ংক্রিয়ভাবে সাইটটি রি-বিল্ড করবে এবং নতুন ফ্রেমটি সাইটে দেখাবে (`frames.json` আলাদাভাবে এডিট করার প্রয়োজন নেই)।
+
+## ফ্রেম ডিলিট করা
+
+- GitHub-এর `frames` ফোল্ডারে যে ফ্রেমটি সরাতে চান সেটিতে ক্লিক করুন → উপরের ডানদিকে **⋯ → Delete file** → **Commit changes**।
+
+## ফ্রেম কেমন হতে হবে
+
+- **PNG** ফাইল এবং **বর্গাকার** (২০০০×২০০০ পিক্সেল হলে সবচেয়ে ভালো কোয়ালিটি পাওয়া যায়)।
+- যেখানে ভিজিটরের ছবি দেখা যাবে, সেই অংশটি অবশ্যই **স্বচ্ছ (Transparent)** থাকতে হবে।
+- Canva বা Photoshop-এ বানালে এক্সপোর্ট করার সময় **Transparent background** অপশনটি চালু রাখুন।
+
+## লোকালি চালানোর জন্য
+
+```bash
+npm install
+npm run dev
+```

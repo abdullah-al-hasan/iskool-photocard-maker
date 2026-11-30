@@ -1,0 +1,6 @@
+{
+  "name": "ইস্কুল ফটোকার্ড মেকার",
+  "description": "ফ্রেম বাছাই করে নিজের ছবি বসিয়ে মুহূর্তেই ফটোকার্ড তৈরি ও ডাউনলোড করুন।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

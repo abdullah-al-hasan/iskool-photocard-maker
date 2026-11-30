@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ইস্কুল ফটোকার্ড মেকার</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f4f1ea;--card:#fff;--ink:#1d1d1f;--muted:#6b6b70;--accent:#0a7a5a;--line:#e3ded3}
+  @media (prefers-color-scheme:dark){:root{--bg:#141414;--card:#1f1f1f;--ink:#f2f2f2;--muted:#a0a0a0;--accent:#2fbf8f;--line:#333}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Hind Siliguri',system-ui,sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:24px 16px 48px}
+  h1{margin:0 0 20px;font-size:28px;text-align:center}
+  .sub{color:var(--muted);margin:0 0 24px}
+  .grid{display:grid;grid-template-columns:1.2fr 1fr;gap:24px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+  canvas{width:100%;aspect-ratio:1;display:block;border-radius:12px;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/24px 24px;touch-action:none;cursor:grab}
+  canvas:active{cursor:grabbing}
+  .step{font-weight:700;margin:0 0 10px}
+  .picker{margin-bottom:20px}
+  .picker summary{cursor:pointer;list-style:none;text-align:center;margin:0;user-select:none}
+  .picker summary::-webkit-details-marker{display:none}
+  .frames{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px;max-height:200px;overflow-y:auto}
+  .frames button{width:56px;height:56px;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:#eee;cursor:pointer;aspect-ratio:1}
+  .frames button.on{border-color:var(--accent)}
+  .frames img{width:100%;height:100%;object-fit:cover;display:block}
+  .btn{display:block;width:100%;padding:12px;border:0;border-radius:10px;font:inherit;font-weight:600;font-size:16px;cursor:pointer;margin-bottom:10px}
+  .primary{background:var(--accent);color:#fff}
+  .ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .zoom-box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+  .zoom-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:14px;font-weight:600;color:var(--muted)}
+  .zoom-left{display:flex;align-items:center;gap:6px}
+  .zoom-icon{background:none;border:0;padding:2px;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  .zoom-icon:hover{color:var(--accent)}
+  input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+  .hint{color:var(--muted);font-size:13px;margin-top:8px;text-align:center}
+  .empty{color:var(--muted);font-size:14px;grid-column:1/-1;text-align:center}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ইস্কুল ফটোকার্ড মেকার</h1>
+
+  <div class="grid">
+    <div class="panel">
+      <canvas id="cv" width="2000" height="2000"></canvas>
+      <p class="hint">ছবি যুক্ত করার পর আঙ্গুল দিয়ে টেনে সঠিক স্থানে বসান।</p>
+    </div>
+
+    <div class="panel">
+      <details class="picker" open>
+        <summary class="step">ফ্রেম বাছাই করুন</summary>
+        <div class="frames" id="frames"><span class="empty">ফ্রেম লোড হচ্ছে…</span></div>
+      </details>
+
+      <div id="zoomBox" class="zoom-box hidden">
+        <div class="zoom-head">
+          <span class="zoom-left">
+            <button type="button" class="zoom-icon" id="zoomOut" aria-label="ছবি জুম আউট করুন" title="জুম কমান">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            </button>
+            <span>ছবি জুম ইন করুন</span>
+          </span>
+          <button type="button" class="zoom-icon" id="zoomIn" aria-label="ছবি জুম ইন করুন" title="জুম বাড়ান">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          </button>
+        </div>
+        <input type="range" id="zoom" min="0.1" max="5" step="0.01" value="1">
+      </div>
+
+      <input type="file" id="file" accept="image/*" hidden>
+      <button class="btn ghost" id="pick">ছবি আপলোড করুন</button>
+
+      <div id="after" class="hidden">
+        <button class="btn primary" id="dl">ফ্রেমটি ডাউনলোড করুন</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const S = 2000;
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+let frame = null, photo = null;
+let st = { x: S/2, y: S/2, scale: 1, rot: 0 };
+let zMin = 0.1, zMax = 5;
+
+/* ---------- ফ্রেম খুঁজে বের করা ----------
+   GitHub Pages-এ থাকলে রিপোর frames/ ফোল্ডার নিজে থেকেই পড়ে নেয়।
+   অন্য কোথাও (বা লোকালি) চালালে frames.json ফাইল থেকে পড়ে। */
+async function loadFrameList() {
+  if (window.PREVIEW_FRAMES) return window.PREVIEW_FRAMES;
+  const host = location.hostname;
+  if (host.endsWith('.github.io')) {
+    const user = host.replace('.github.io', '');
+    const seg = location.pathname.split('/').filter(Boolean)[0];
+    const repo = seg && !seg.includes('.') ? seg : host;
+    try {
+      const r = await fetch(`https://api.github.com/repos/${user}/${repo}/contents/frames`);
+      if (r.ok) {
+        const list = await r.json();
+        const imgs = list.filter(f => /\.(png|webp)$/i.test(f.name)).map(f => 'frames/' + f.name);
+        if (imgs.length) return imgs;
+      }
+    } catch (e) {}
+  }
+  try {
+    const r = await fetch('frames.json', { cache: 'no-store' });
+    if (r.ok) return (await r.json()).map(n => 'frames/' + n);
+  } catch (e) {}
+  return [];
+}
+
+function loadImg(src) {
+  return new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
+}
+
+async function init() {
+  const list = await loadFrameList();
+  const box = $('frames'); box.innerHTML = '';
+  if (!list.length) { box.innerHTML = '<span class="empty">কোনো ফ্রেম পাওয়া যায়নি।</span>'; return; }
+  list.forEach((src, i) => {
+    const b = document.createElement('button');
+    b.innerHTML = `<img src="${src}" alt="ফ্রেম ${i+1}" loading="lazy">`;
+    b.onclick = async () => {
+      document.querySelectorAll('.frames button').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      frame = await loadImg(src); draw();
+    };
+    box.appendChild(b);
+    if (i === 0) b.click();
+  });
+}
+
+function draw() {
+  ctx.clearRect(0, 0, S, S);
+  if (photo) {
+    ctx.save();
+    ctx.translate(st.x, st.y);
+    ctx.scale(st.scale, st.scale);
+    ctx.drawImage(photo, -photo.width/2, -photo.height/2);
+    ctx.restore();
+  } else {
+    ctx.fillStyle = '#cfcfcf'; ctx.fillRect(0, 0, S, S);
+    ctx.fillStyle = '#777'; ctx.font = '600 80px "Hind Siliguri"'; ctx.textAlign = 'center';
+    ctx.fillText('এখানে আপনার ছবি আসবে', S/2, S/2);
+  }
+  if (frame) ctx.drawImage(frame, 0, 0, S, S);
+  $('zoomBox').classList.toggle('hidden', !photo);
+  $('after').classList.toggle('hidden', !photo);
+  $('pick').textContent = photo ? 'ছবি পরিবর্তন করুন' : 'ছবি আপলোড করুন';
+  if (photo) $('zoom').value = st.scale;
+}
+
+function fitPhoto() {
+  st = { x: S/2, y: S/2, scale: Math.max(S/photo.width, S/photo.height), rot: 0 };
+}
+
+/* ---------- ছবি আপলোড ---------- */
+$('pick').onclick = () => $('file').click();
+$('file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const url = URL.createObjectURL(f);
+  loadImg(url).then(img => {
+    photo = img;
+    const base = Math.max(S/img.width, S/img.height);
+    zMin = base * 0.3; zMax = base * 5;
+    $('zoom').min = zMin; $('zoom').max = zMax; $('zoom').step = (zMax - zMin) / 200;
+    fitPhoto(); draw();
+  });
+};
+
+$('zoom').oninput = e => {
+  if (!photo) return;
+  st.scale = clampZoom(parseFloat(e.target.value));
+  draw();
+};
+$('zoomOut').onclick = () => {
+  if (!photo) return;
+  st.scale = clampZoom(st.scale * 0.9);
+  draw();
+};
+$('zoomIn').onclick = () => {
+  if (!photo) return;
+  st.scale = clampZoom(st.scale * 1.1);
+  draw();
+};
+
+/* ---------- টেনে সরানো ও জুম (মাউস + টাচ) ---------- */
+const pts = new Map(); let lastDist = 0, lastAng = null;
+const toCanvas = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * S / r.width, y: (e.clientY - r.top) * S / r.height }; };
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, toCanvas(e)); });
+cv.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId) || !photo) return;
+  const prev = pts.get(e.pointerId), now = toCanvas(e);
+  pts.set(e.pointerId, now);
+  if (pts.size === 1) { st.x += now.x - prev.x; st.y += now.y - prev.y; }
+  else if (pts.size === 2) {
+    const [a, b] = [...pts.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (lastDist) st.scale = clampZoom(st.scale * d / lastDist);
+    lastDist = d;
+  }
+  draw();
+});
+const up = e => { pts.delete(e.pointerId); lastDist = 0; lastAng = null; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => {
+  if (!photo) return; e.preventDefault();
+  st.scale = clampZoom(st.scale * (e.deltaY < 0 ? 1.06 : 0.94)); draw();
+}, { passive: false });
+function clampZoom(v) { return Math.min(zMax, Math.max(zMin, v)); }
+
+/* ---------- ডাউনলোড ---------- */
+$('dl').onclick = () => {
+  const a = document.createElement('a');
+  a.download = 'photocard.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+};
+
+draw(); init();
+</script>
+</body>
+</html>
