@@ -39,6 +39,10 @@
   .hint{color:var(--muted);font-size:13px;margin-top:8px;text-align:center}
   .empty{color:var(--muted);font-size:14px;grid-column:1/-1;text-align:center}
   .hidden{display:none}
+  .save-box{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+  .save-box p{margin:0 0 10px;font-size:13px;color:var(--muted);line-height:1.45}
+  .save-box img{width:100%;max-width:260px;aspect-ratio:1;border-radius:10px;display:block;margin:0 auto;border:1px solid var(--line);-webkit-touch-callout:default}
+  .dl-msg{margin:6px 0 0;font-size:13px;color:var(--accent);text-align:center}
 </style>
 </head>
 <body>
@@ -77,6 +81,10 @@
 
       <div id="after" class="hidden">
         <button class="btn primary" id="dl">ফ্রেমটি ডাউনলোড করুন</button>
+        <div id="saveBox" class="save-box hidden">
+          <p>ডাউনলোড শুরু না হলে নিচের ছবিটিতে <strong>চেপে ধরে (Long Press)</strong> Save / Download করুন।</p>
+          <img id="saveImg" alt="তৈরি ফটোকার্ড">
+        </div>
       </div>
     </div>
   </div>
@@ -117,7 +125,13 @@ async function loadFrameList() {
 }
 
 function loadImg(src) {
-  return new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
+  return new Promise((ok, bad) => {
+    const i = new Image();
+    if (!src.startsWith('blob:') && !src.startsWith('data:')) i.crossOrigin = 'anonymous';
+    i.onload = () => ok(i);
+    i.onerror = bad;
+    i.src = src;
+  });
 }
 
 async function init() {
@@ -155,6 +169,7 @@ function draw() {
   $('after').classList.toggle('hidden', !photo);
   $('pick').textContent = photo ? 'ছবি পরিবর্তন করুন' : 'ছবি আপলোড করুন';
   if (photo) $('zoom').value = st.scale;
+  $('saveBox').classList.add('hidden');
 }
 
 function fitPhoto() {
@@ -172,7 +187,9 @@ $('file').onchange = e => {
     zMin = base * 0.3; zMax = base * 5;
     $('zoom').min = zMin; $('zoom').max = zMax; $('zoom').step = (zMax - zMin) / 200;
     fitPhoto(); draw();
+    URL.revokeObjectURL(url);
   });
+  e.target.value = '';
 };
 
 $('zoom').oninput = e => {
@@ -216,12 +233,71 @@ cv.addEventListener('wheel', e => {
 }, { passive: false });
 function clampZoom(v) { return Math.min(zMax, Math.max(zMin, v)); }
 
-/* ---------- ডাউনলোড ---------- */
-$('dl').onclick = () => {
-  const a = document.createElement('a');
-  a.download = 'photocard.png';
-  a.href = cv.toDataURL('image/png');
-  a.click();
+/* ---------- ডাউনলোড (সব ব্রাউজার সাপোর্ট) ---------- */
+const isInApp = /FBAN|FBAV|FB_IAB|Instagram|Messenger|WhatsApp|Line|wv\b/i.test(navigator.userAgent);
+const isIOS = /iP(hone|ad|od)/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+function canvasToBlob() {
+  return new Promise(resolve => {
+    if (cv.toBlob) {
+      cv.toBlob(b => resolve(b), 'image/png');
+    } else {
+      const data = cv.toDataURL('image/png');
+      const bin = atob(data.split(',')[1]);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      resolve(new Blob([arr], { type: 'image/png' }));
+    }
+  });
+}
+
+function showLongPressPreview(blob) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    $('saveImg').src = reader.result;
+    $('saveBox').classList.remove('hidden');
+  };
+  reader.readAsDataURL(blob);
+}
+
+$('dl').onclick = async () => {
+  if (!photo) return;
+  const dlBtn = $('dl');
+  dlBtn.disabled = true;
+  dlBtn.textContent = 'ডাউনলোড হচ্ছে…';
+  try {
+    const blob = await canvasToBlob();
+    if (!blob) return;
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'photocard.png';
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      a.remove();
+      URL.revokeObjectURL(url);
+    }, 60000);
+
+    if (isInApp || isIOS) {
+      if (isInApp && navigator.share) {
+        try {
+          const file = new File([blob], 'photocard.png', { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ title: 'ইস্কুল ফটোকার্ড', files: [file] });
+            return;
+          }
+        } catch (e) {}
+      }
+      showLongPressPreview(blob);
+    }
+  } finally {
+    dlBtn.disabled = false;
+    dlBtn.textContent = 'ফ্রেমটি ডাউনলোড করুন';
+  }
 };
 
 draw(); init();
